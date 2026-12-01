@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Account · CT Homes{% endblock %}
+
+{% block content %}
+<main class="container my-5" style="max-width: 760px">
+  <div class="kicker">Client #{{ me.client_id }}</div>
+  <h1 class="mb-4">Your account</h1>
+
+  <form method="post" class="panel">
+    <h2 class="fs-4">About you</h2>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6"><label class="form-label">First name</label>
+        <input name="first_name" class="form-control" value="{{ me.first_name }}" required></div>
+      <div class="col-sm-6"><label class="form-label">Last name</label>
+        <input name="last_name" class="form-control" value="{{ me.last_name }}" required></div>
+      <div class="col-sm-6"><label class="form-label">Email</label>
+        <input class="form-control" value="{{ me.email }}" disabled></div>
+      <div class="col-sm-6"><label class="form-label">Preferred language</label>
+        <input name="preferred_language" class="form-control" value="{{ me.preferred_language or '' }}"></div>
+      <div class="col-12"><label class="form-label">Phone numbers <span class="facts">(separate with commas)</span></label>
+        <input name="phones" class="form-control" value="{{ phones }}" placeholder="860-555-1234, 860-555-5678"></div>
+    </div>
+
+    <h2 class="fs-4">Home search preferences</h2>
+    <label class="check-line mb-3"><input type="checkbox" name="is_buyer" value="yes" {% if buyer %}checked{% endif %}> I'm looking to buy</label>
+    <div class="row g-3">
+      <div class="col-sm-4"><label class="form-label">Min budget</label>
+        <input name="min_budget" type="number" class="form-control" value="{{ buyer.min_budget|int if buyer and buyer.min_budget else '' }}"></div>
+      <div class="col-sm-4"><label class="form-label">Max budget</label>
+        <input name="max_budget" type="number" class="form-control" value="{{ buyer.max_budget|int if buyer and buyer.max_budget else '' }}"></div>
+      <div class="col-sm-4"><label class="form-label">Min bedrooms</label>
+        <input name="min_bedrooms" type="number" class="form-control" value="{{ buyer.min_bedrooms if buyer and buyer.min_bedrooms else '' }}"></div>
+      <div class="col-sm-6"><label class="form-label">Zip codes you like <span class="facts">(commas)</span></label>
+        <input name="zip_codes" class="form-control" value="{{ zips }}" placeholder="06103, 06107"></div>
+      <div class="col-sm-6"><label class="form-label">Your agent
+        {% if me.preferred_language and me.preferred_language != 'English' %}
+          <span class="facts">(agents who speak {{ me.preferred_language }} are listed first)</span>{% endif %}</label>
+        <select name="buyer_agent_id" class="form-select">
+          <option value="">No agent yet</option>
+          {% for a in agents %}
+            <option value="{{ a.agent_id }}" {% if buyer and buyer.buyer_agent_id == a.agent_id %}selected{% endif %}>
+              {{ a.first_name }} {{ a.last_name }}{% if a.preferred_language %} · {{ a.preferred_language }}{% endif %}
+              {%- if me.preferred_language and me.preferred_language != 'English' and a.preferred_language
+                     and a.preferred_language.lower() == me.preferred_language.lower() %} ✓ speaks your language{% endif %}
+            </option>
+          {% endfor %}
+        </select></div>
+    </div>
+    <button class="btn btn-dark-soft mt-4">Save changes</button>
+  </form>
+
+  <form method="post" action="{{ url_for('account.delete_account') }}" class="danger-zone mt-4"
+        onsubmit="return confirm('Delete your account for good? This cannot be undone.')">
+    <div><div class="fw-medium">Delete account</div>
+      <div class="facts">Removes your info, saved preferences, tours and open offers.</div></div>
+    <button class="btn btn-outline-danger">Delete</button>
+  </form>
+</main>
+{% endblock %}

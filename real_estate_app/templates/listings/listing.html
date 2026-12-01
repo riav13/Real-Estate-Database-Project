@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% from "_macros.html" import home_card, status_pill with context %}
+{% block title %}{{ home.street }} · CT Homes{% endblock %}
+
+{% block content %}
+{% set qs = request.args.to_dict(flat=False) %}
+
+<div class="browse">
+
+  <aside class="browse-list" id="browse-list">
+    <div class="browse-head">
+      <a class="link-underline" href="{{ url_for('listings.search', **qs) }}">
+        ← {{ 'Back to results' if qs else 'All homes' }}</a>
+      <div class="facts mt-2">{{ browse|length }} home{{ "s" if browse|length != 1 }}{{ ' in your search' if qs else ' for sale' }}</div>
+    </div>
+
+    {% for b in browse %}
+      <a class="browse-item {% if b.listing_id == home.listing_id %}active{% endif %}"
+         data-id="{{ b.listing_id }}" data-swap
+         href="{{ url_for('listings.listing_page', listing_id=b.listing_id, **qs) }}">
+        <div class="browse-thumb" {% if b.photo_url %}style="background-image: url('{{ b.photo_url }}')"{% endif %}></div>
+        <div class="min-w-0">
+          <div class="browse-price">{{ b.asking_price | money }}
+            {% if b.price_cut %}<span class="mini-tag cut">Price cut</span>{% elif b.is_new %}<span class="mini-tag">New</span>{% endif %}</div>
+          <div class="facts">{{ b.bedrooms }} bd · {{ "%g"|format(b.bathrooms) }} ba{% if b.square_feet %} · {{ "{:,}".format(b.square_feet) }} sqft{% endif %}</div>
+          <div class="browse-street">{{ b.street }}</div>
+          <div class="facts">{{ b.city }}, CT</div>
+        </div>
+      </a>
+    {% else %}
+      <p class="facts">No other homes match your search.</p>
+    {% endfor %}
+  </aside>
+
+  <section class="browse-main" id="browse-main">
+
+    {% set all_photos = photos | map(attribute='photo_url') | list %}
+    <div class="gallery {% if photos|length > 1 %}two{% endif %}">
+      <div class="gallery-main" {% if photos %}style="--photo: url('{{ all_photos[0] }}')"
+           data-full="{{ all_photos[0] }}" data-photos='{{ all_photos | tojson }}'{% endif %}>
+        {% if photos %}
+          <img class="gallery-img" src="{{ all_photos[0] }}" alt="Photo of {{ home.street }}">
+          <span class="gallery-hint">⤢ {{ 'View all ' ~ photos|length ~ ' photos' if photos|length > 1 else 'View full photo' }}</span>
+        {% endif %}
+      </div>
+      {% if photos|length > 1 %}
+        <div class="gallery-side">
+          {% for url in all_photos[1:3] %}
+            <div style="background-image: url('{{ url }}')" data-full="{{ url }}" data-photos='{{ all_photos | tojson }}'>
+              {% if loop.last and photos|length > 3 %}<span class="more-photos">+{{ photos|length - 3 }} more</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+      <div class="display-price">{{ home.asking_price | money }}</div>
+      {{ status_pill(home.status) }}
+      <form method="post" action="{{ url_for('listings.toggle_favorite', listing_id=home.listing_id) }}">
+        <button class="btn-save {% if home.listing_id in favorites %}on{% endif %}">
+          {% if home.listing_id in favorites %}♥ Saved{% else %}♡ Save{% endif %}
+        </button>
+      </form>
+    </div>
+    <h1 class="fs-2 mt-2">{{ home.street }}</h1>
+    <div class="facts fs-6">{{ home.city }}, {{ home.state }} {{ home.zip_code }}</div>
+
+    {% if estimate %}
+      <div class="estimate mt-3">
+        <span class="estimate-label">CT Homes estimate</span>
+        <b>{{ estimate.estimated_price | money }}</b>
+        {% if estimate.change is not none %}
+          {% if estimate.change | abs < 0.05 %}<span class="facts">no change in 6 months</span>
+          {% else %}<span class="{{ 'est-up' if estimate.change > 0 else 'est-down' }}">
+            {{ '▲' if estimate.change > 0 else '▼' }} {{ '%.1f' | format(estimate.change | abs) }}% in 6 months</span>{% endif %}
+        {% endif %}
+        <span class="facts">·
+          {% if estimate.vs_asking | abs < 1 %}asking price is about the same
+          {% else %}asking price is {{ '%.0f' | format(estimate.vs_asking | abs) }}% {{ 'above' if estimate.vs_asking > 0 else 'below' }} the estimate{% endif %}
+          · updated {{ estimate.estimate_date.strftime('%b %d') }}</span>
+      </div>
+    {% endif %}
+
+    <div class="key-facts my-4">
+      <div><b>{{ home.bedrooms }}</b><span>beds</span></div>
+      <div><b>{{ "%g"|format(home.bathrooms) }}</b><span>baths</span></div>
+      <div><b>{{ "{:,}".format(home.square_feet) if home.square_feet else '—' }}</b><span>sqft</span></div>
+      <div><b>{{ home.days_on_market }}</b><span>days listed</span></div>
+    </div>
+
+    <div class="act-grid">
+      <div>
+        <div class="side-box">
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar small">{{ home.agent_first[0] }}{{ home.agent_last[0] }}</div>
+            <div>
+              <div class="fw-medium">{{ home.agent_first }} {{ home.agent_last }}</div>
+              <div class="facts">Listing agent · {{ home.office_name }}</div>
+              {% if speaks_my_language(home.agent_language) %}
+                <div class="lang-tag lang-match mt-1">✓ Speaks your language · {{ home.agent_language }}</div>
+              {% elif home.agent_language and home.agent_language != 'English' %}
+                <div class="lang-tag mt-1">Speaks {{ home.agent_language }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="facts mt-3">{{ home.agent_phone }} · {{ home.agent_email }}</div>
+        </div>
+
+        {% if home.status == 'active' and user and user.role == 'client' %}
+          <form class="side-box" id="tour" method="post" action="{{ url_for('listings.book_showing', listing_id=home.listing_id) }}">
+            <div class="serif fs-4 mb-2">Tour this home</div>
+            <input class="form-control mb-3" type="datetime-local" name="showing_time" step="1800" required>
+            <button class="btn btn-dark-soft w-100">Request a tour</button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div>
+        {% if home.status in ('active', 'pending') %}
+          {% if not user %}
+            <div class="side-box text-center">
+              <div class="serif fs-4">Interested?</div>
+              <p class="facts">Log in to book a tour or make an offer.</p>
+              <a class="btn btn-dark-soft w-100" href="{{ url_for('auth.login', next=request.full_path) }}">Log in</a>
+            </div>
+          {% elif user.role == 'client' %}
+            <form class="side-box" id="offer" method="post" action="{{ url_for('listings.make_offer', listing_id=home.listing_id) }}">
+              <div class="serif fs-4 mb-1">Make an offer</div>
+              {% if home.status == 'pending' %}<p class="facts">This home is pending. Your offer will be a backup offer.</p>{% endif %}
+              <div class="row g-2">
+                <div class="col-sm-6"><label class="form-label">Offer amount</label>
+                  <input class="form-control" type="number" name="offer_amount" min="1" value="{{ home.asking_price | int }}" required></div>
+                <div class="col-sm-6"><label class="form-label">Offer expires</label>
+                  <input class="form-control" type="date" name="expiration_date" min="{{ today }}" value="{{ offer_default }}" required></div>
+                <div class="col-12"><label class="form-label">How you'll pay</label>
+                  <select class="form-select" name="financing_type">
+                    <option value="conventional">Conventional loan</option><option value="fha">FHA loan</option>
+                    <option value="va">VA loan</option><option value="cash">Cash</option>
+                  </select></div>
+              </div>
+              <div class="d-flex flex-wrap gap-3 mt-2">
+                {% for c in ['inspection', 'financing', 'appraisal'] %}
+                  <label class="check-line"><input type="checkbox" name="contingency" value="{{ c }}" checked> {{ c | capitalize }}</label>
+                {% endfor %}
+              </div>
+              <button class="btn btn-taupe w-100 mt-2">Send offer</button>
+
+              {% if my_offers %}
+                <div class="mt-3 pt-3 border-top">
+                  <div class="kicker mb-2">Your offers here</div>
+                  {% for o in my_offers %}
+                    <div class="d-flex justify-content-between facts">
+                      <span>{{ 'Seller counter' if o.counter_to_offer_id else 'Your offer' }} · {{ o.offer_amount | money }}</span>
+                      {{ status_pill(o.status) }}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <h2 class="fs-4">About this home</h2>
+    <p class="text-body-secondary">
+      A {{ home.property_type | nice_type | lower }} in {{ home.city }}
+      {% if home.year_built %}built in {{ home.year_built }}{% endif %}, with {{ home.bedrooms }} bedrooms
+      and {{ "%g"|format(home.bathrooms) }} bathrooms{% if home.square_feet %} across {{ "{:,}".format(home.square_feet) }} square feet{% endif %}.
+      {% if features %}Highlights include {{ features|map(attribute='feature')|map('nice_type')|map('lower')|join(', ') }}.{% endif %}
+    </p>
+    {% if features %}
+      <div class="mb-4">
+        {% for ft in features %}<span class="feature-chip">✓ {{ ft.feature | nice_type }}</span>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="row g-5">
+      <div class="col-xl-6">
+        <h2 class="fs-4">Facts</h2>
+        <table class="table-clean mb-4">
+          <tr><td>Home type</td><td>{{ home.property_type | nice_type }}</td></tr>
+          <tr><td>Year built</td><td>{{ home.year_built or '—' }}</td></tr>
+          <tr><td>Lot size</td><td>{{ home.lot_size_acres ~ ' acres' if home.lot_size_acres else '—' }}</td></tr>
+          <tr><td>Price per sqft</td><td>{{ (home.asking_price / home.square_feet) | money if home.square_feet else '—' }}</td></tr>
+          <tr><td>Listed on</td><td>{{ home.list_date.strftime('%b %d, %Y') }}</td></tr>
+        </table>
+      </div>
+      <div class="col-xl-6">
+        <h2 class="fs-4">Price history</h2>
+        <table class="table-clean mb-4">
+          <tr><td>{{ home.list_date.strftime('%b %d, %Y') }}</td><td>Listed</td>
+              <td class="text-end">{{ (history[0].old_price if history else home.asking_price) | money }}</td></tr>
+          {% for h in history %}
+            <tr><td>{{ h.change_date.strftime('%b %d, %Y') }}</td>
+                <td>{% if h.new_price < h.old_price %}<span class="down">▼ Price cut</span>{% else %}<span class="up">▲ Price raised</span>{% endif %}</td>
+                <td class="text-end">{{ h.new_price | money }}</td></tr>
+          {% endfor %}
+        </table>
+        {% if open_houses %}
+          <h2 class="fs-4">Open houses</h2>
+          {% for oh in open_houses %}
+            <div class="row-item"><div>{{ oh.start_time.strftime('%A, %b %d') }}</div>
+              <div class="facts">{{ oh.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ oh.end_time.strftime('%I:%M %p').lstrip('0') }}</div></div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    <h2 class="fs-4 mt-4">Monthly payment</h2>
+    <div class="calc" id="calc">
+      <div class="row g-3">
+        <div class="col-sm-4"><label class="form-label">Home price</label>
+          <input class="form-control" id="c-price" type="number" value="{{ home.asking_price | int }}"></div>
+        <div class="col-sm-3"><label class="form-label">Down payment %</label>
+          <input class="form-control" id="c-down" type="number" value="20"></div>
+        <div class="col-sm-2"><label class="form-label">Rate %</label>
+          <input class="form-control" id="c-rate" type="number" step="0.1" value="6.5"></div>
+        <div class="col-sm-3"><label class="form-label">Years</label>
+          <select class="form-select" id="c-years"><option>30</option><option>15</option></select></div>
+      </div>
+      <div class="calc-result"><span class="serif" id="c-out">$0</span> / month <span class="facts">(principal + interest)</span></div>
+    </div>
+
+    {% if similar %}
+      <h2 class="fs-3 mt-5">Similar homes</h2>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4 mt-1">
+        {% for s in similar %}<div class="col">{{ home_card(s) }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  function initCalc() {
+    const get = id => document.getElementById(id);
+    function calc() {
+      const price = +get('c-price').value || 0, down = +get('c-down').value || 0;
+      const r = (+get('c-rate').value || 0) / 100 / 12, n = (+get('c-years').value) * 12;
+      const loan = price * (1 - down / 100);
+      const monthly = r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
+      get('c-out').textContent = '$' + Math.round(monthly).toLocaleString();
+    }
+    document.querySelectorAll('#calc input, #calc select').forEach(el => el.addEventListener('input', calc));
+    calc();
+  }
+  initCalc();
+
+  (function () {
+    const list = document.getElementById('browse-list');
+    const idFromUrl = url => (new URL(url, location.href).pathname.match(/listing\/(\d+)/) || [])[1];
+
+    const saved = sessionStorage.getItem('browseScroll');
+    if (saved) list.scrollTop = +saved;
+    const active = list.querySelector('.browse-item.active');
+    if (active && (active.offsetTop < list.scrollTop || active.offsetTop > list.scrollTop + list.clientHeight - 90)) {
+      list.scrollTop = active.offsetTop - 90;
+    }
+    window.addEventListener('beforeunload', () => sessionStorage.setItem('browseScroll', list.scrollTop));
+
+    function showActiveOnPhone(smooth) {
+      const a = list.querySelector('.browse-item.active');
+      if (a && list.scrollWidth > list.clientWidth + 5) {
+        list.scrollTo({ left: a.offsetLeft - list.offsetLeft - 12, behavior: smooth ? 'smooth' : 'auto' });
+      }
+    }
+    showActiveOnPhone(false);
+
+    async function swap(url, addToHistory) {
+      const main = document.getElementById('browse-main');
+      main.classList.add('loading');
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error();
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fresh = page.getElementById('browse-main');
+        if (!fresh) throw new Error();
+        main.replaceWith(fresh);
+        document.title = page.title;
+        if (addToHistory) history.pushState({}, '', url);
+        const id = idFromUrl(url);
+        list.querySelectorAll('.browse-item').forEach(a => a.classList.toggle('active', a.dataset.id === id));
+        showActiveOnPhone(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        initCalc();
+      } catch (e) {
+        location.href = url;
+      }
+    }
+
+    document.addEventListener('click', e => {
+      const link = e.target.closest('a[data-swap], #browse-main .home-card a');
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      swap(link.href, true);
+    });
+    window.addEventListener('popstate', () => swap(location.href, false));
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Office · CT Homes{% endblock %}
+
+{% block content %}
+<main class="container my-5">
+  <div class="kicker">Manager view</div>
+  <h1>{{ office.office_name }}</h1>
+  <p class="facts">{{ office.street }}, {{ office.city }} · {{ office.phone }}</p>
+
+  <div class="row g-5 mt-1">
+    <section class="col-lg-6">
+      <h2 class="fs-2">Monthly sales</h2>
+      {% set best = (monthly | map(attribute='total') | max) if monthly else 1 %}
+      {% for m in monthly %}
+        <div class="bar-row">
+          <div class="bar-label">{{ m.month }}</div>
+          <div class="bar-track"><div class="bar" style="width: {{ (m.total / best * 100) | round }}%"></div></div>
+          <div class="bar-value">{{ m.total | money }}</div>
+        </div>
+        <div class="facts mb-3 ms-1">{{ m.sales }} sale{{ "s" if m.sales != 1 }} · {{ m.commission | money }} commission</div>
+      {% else %}
+        <p class="facts">No sales yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="col-lg-6">
+      <h2 class="fs-2">Top agents</h2>
+      <table class="table-clean">
+        <tr class="th"><td>#</td><td>Agent</td><td>Sales</td><td>Active</td><td class="text-end">Commission</td></tr>
+        {% for a in agents %}
+          <tr><td>{{ loop.index }}</td><td class="fw-medium">{{ a.first_name }} {{ a.last_name }}</td>
+              <td>{{ a.sales }}</td><td>{{ a.active }}</td><td class="text-end">{{ a.commission | money }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+  </div>
+
+  <section class="mt-5">
+    <h2 class="fs-2">Needs attention</h2>
+    <p class="facts">Homes listed more than 90 days with no offers.</p>
+    {% for s in stale %}
+      <div class="row-item"><div><a class="fw-medium text-dark" href="{{ url_for('listings.listing_page', listing_id=s.listing_id) }}">{{ s.street }}, {{ s.city }}</a>
+        <div class="facts">{{ s.agent_name }} · {{ s.asking_price | money }}</div></div>
+        <span class="status status-expired">{{ s.days }} days</span></div>
+    {% else %}
+      <p class="facts">Nothing here. Every home has had interest. 🎉</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Record sale · CT Homes{% endblock %}
+
+{% block content %}
+<main class="container my-5" style="max-width: 640px">
+  <a class="link-underline" href="{{ url_for('agent.dashboard') }}">← Dashboard</a>
+  <h1 class="my-3">Record the sale</h1>
+  <p class="facts">{{ offer.street }}, {{ offer.city }} · buyer {{ offer.buyer_name }} · accepted offer {{ offer.offer_amount | money }}</p>
+
+  <form method="post" class="panel" id="sale">
+    <div class="row g-3">
+      <div class="col-sm-6"><label class="form-label">Final sale price</label>
+        <input name="sale_price" id="s-price" type="number" min="1" class="form-control" value="{{ offer.offer_amount | int }}" required></div>
+      <div class="col-sm-6"><label class="form-label">Closing date</label>
+        <input name="closing_date" type="date" class="form-control" value="{{ today }}" required></div>
+      <div class="col-sm-4"><label class="form-label">Total commission %</label>
+        <input name="total_commission" id="s-total" type="number" step="0.1" class="form-control" value="5" required></div>
+      <div class="col-sm-4"><label class="form-label">Listing agent share %</label>
+        <input name="listing_share" id="s-list" type="number" class="form-control" value="50" required></div>
+      <div class="col-sm-4"><label class="form-label">Buyer's agent share %</label>
+        <input name="buyer_share" id="s-buy" type="number" class="form-control" value="50" required></div>
+    </div>
+    <div class="calc-result" id="s-preview"></div>
+    <button class="btn btn-dark-soft mt-2">Save sale and mark sold</button>
+  </form>
+</main>
+<script>
+  function preview() {
+    const p = +document.getElementById('s-price').value, t = +document.getElementById('s-total').value;
+    const a = +document.getElementById('s-list').value, b = +document.getElementById('s-buy').value;
+    const total = p * t / 100, fmt = n => '$' + Math.round(n).toLocaleString();
+    document.getElementById('s-preview').innerHTML = (a + b === 100)
+      ? `Commission ${fmt(total)}: listing agent ${fmt(total * a / 100)} · buyer's agent ${fmt(total * b / 100)}`
+      : `<span class="down">The shares add up to ${a + b}%. They need to equal 100%.</span>`;
+  }
+  document.querySelectorAll('#sale input').forEach(el => el.addEventListener('input', preview));
+  preview();
+</script>
+{% endblock %}

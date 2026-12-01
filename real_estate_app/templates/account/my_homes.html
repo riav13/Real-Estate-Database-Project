@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_macros.html" import home_card, status_pill with context %}
+{% block title %}My Homes · CT Homes{% endblock %}
+
+{% block content %}
+<main class="container my-5">
+  <div class="kicker">Client #{{ user.id }}</div>
+  <h1 class="mb-1">Hi, {{ user.name }}.</h1>
+  <p class="facts">Everything about your home search and sale, in one place.</p>
+
+  <nav class="tabs my-4">
+    <a href="#saved">Saved <span>{{ saved|length }}</span></a>
+    {% if buyer %}<a href="#matches">For you <span>{{ matches|length }}</span></a>{% endif %}
+    <a href="#tours">Tours <span>{{ showings|length }}</span></a>
+    <a href="#offers">Offers <span>{{ offers|length }}</span></a>
+    {% if purchases %}<a href="#bought">Purchases <span>{{ purchases|length }}</span></a>{% endif %}
+    {% if selling %}<a href="#selling">Selling <span>{{ selling|length }}</span></a>{% endif %}
+  </nav>
+
+  <section id="saved" class="mb-5">
+    <h2 class="fs-2">Saved homes</h2>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+      {% for h in saved %}<div class="col">{{ home_card(h) }}</div>
+      {% else %}<div class="empty-state w-100"><p class="facts mb-2">Tap the ♡ on any home to save it here.</p>
+        <a class="btn btn-outline-soft" href="{{ url_for('listings.search') }}">Browse homes</a></div>{% endfor %}
+    </div>
+  </section>
+
+  {% if buyer %}
+  <section id="matches" class="mb-5">
+    <div class="d-flex justify-content-between align-items-end">
+      <h2 class="fs-2">Homes for you</h2>
+      <a class="link-underline" href="{{ url_for('account.settings') }}">Edit preferences</a>
+    </div>
+    <p class="facts">
+      {% if buyer.max_budget %}Up to {{ buyer.max_budget | money }}{% else %}Any budget{% endif %}
+      · {{ buyer.min_bedrooms ~ '+ beds' if buyer.min_bedrooms else 'any beds' }}
+    </p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+      {% for h in matches %}<div class="col">{{ home_card(h) }}</div>
+      {% else %}<div class="empty-state w-100"><p class="facts">No matches right now. Try widening your preferences.</p></div>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="tours" class="mb-5">
+    <h2 class="fs-2">Tours</h2>
+    {% for s in showings %}
+      <div class="row-item flex-wrap gap-3">
+        <div>
+          <div class="kicker">{{ 'Upcoming' if s.upcoming else 'Visited' }}</div>
+          <a class="fw-medium text-dark" href="{{ url_for('listings.listing_page', listing_id=s.listing_id) }}">{{ s.street }}, {{ s.city }}</a>
+          <div class="facts">{{ s.showing_time.strftime('%a, %b %d · %I:%M %p') }}</div>
+        </div>
+        {% if not s.upcoming %}
+          {% if s.rating %}
+            <div class="text-end"><div class="stars">{% set stars = s.rating | round | int %}{{ '★' * stars }}{{ '☆' * (5 - stars) }}</div>
+              <div class="facts">{{ s.feedback_comment or '' }}</div></div>
+          {% else %}
+            <form class="d-flex gap-2 align-items-center" method="post" action="{{ url_for('account.showing_feedback', showing_id=s.showing_id) }}">
+              <select name="rating" class="form-select form-select-sm" style="width:auto">
+                {% for n in range(5, 0, -1) %}<option value="{{ n }}">{{ '★' * n }}</option>{% endfor %}
+              </select>
+              <input name="comment" class="form-control form-control-sm" placeholder="What did you think?">
+              <button class="btn btn-dark-soft btn-sm">Rate</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="facts">No tours yet. Book one from any home's page.</p>
+    {% endfor %}
+  </section>
+
+  <section id="offers" class="mb-5">
+    <h2 class="fs-2">Offers</h2>
+    {% for o in offers %}
+      <div class="row-item flex-wrap gap-3 {% if o.counter_to_offer_id and o.status == 'submitted' %}highlight{% endif %}">
+        <div>
+          <div class="kicker">{{ "Seller's counteroffer" if o.counter_to_offer_id else 'Your offer' }} · {{ o.offer_date.strftime('%b %d') }}</div>
+          <a class="fw-medium text-dark" href="{{ url_for('listings.listing_page', listing_id=o.listing_id) }}">{{ o.street }}, {{ o.city }}</a>
+          <div class="facts">Asking {{ o.asking_price | money }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="price">{{ o.offer_amount | money }}</div>
+          {{ status_pill(o.status) }}
+          {% if o.counter_to_offer_id and o.status == 'submitted' %}
+            <form method="post" action="{{ url_for('account.respond_counter', offer_id=o.offer_id) }}" class="d-flex gap-2">
+              <button name="choice" value="accept" class="btn btn-taupe btn-sm">Accept</button>
+              <button name="choice" value="reject" class="btn btn-outline-soft btn-sm">Decline</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="facts">No offers yet.</p>
+    {% endfor %}
+  </section>
+
+  {% if purchases %}
+  <section id="bought" class="mb-5">
+    <h2 class="fs-2">Homes you bought 🔑</h2>
+    {% for p in purchases %}
+      <div class="row-item"><div><div class="fw-medium">{{ p.street }}, {{ p.city }}</div>
+        <div class="facts">Closed {{ p.closing_date.strftime('%b %d, %Y') }}</div></div>
+        <div class="price">{{ p.sale_price | money }}</div></div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if selling %}
+  <section id="selling" class="mb-5">
+    <h2 class="fs-2">Homes you're selling</h2>
+    <table class="table-clean">
+      <tr class="th"><td>Home</td><td>Status</td><td>Asking</td><td>Tours</td><td>Offers</td><td>Best offer</td></tr>
+      {% for s in selling %}
+        <tr>
+          <td><a class="text-dark fw-medium" href="{{ url_for('listings.listing_page', listing_id=s.listing_id) }}">{{ s.street }}</a>
+              <div class="facts">{{ s.city }}</div></td>
+          <td>{{ status_pill(s.status) }}</td>
+          <td>{{ s.asking_price | money }}</td>
+          <td>{{ s.showing_count }}</td>
+          <td>{{ s.offer_count }}</td>
+          <td>{{ s.best_offer | money if s.best_offer else '—' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

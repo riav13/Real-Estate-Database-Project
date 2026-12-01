@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_macros.html" import home_card with context %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="kicker mb-3">Homes for sale in Connecticut</div>
+        <h1>Find the home<br>you'll hold the key to.</h1>
+        <p class="mt-3">Local agents who know every street, from Hartford to Storrs.</p>
+        <form action="{{ url_for('listings.search') }}" method="get" class="search-bar">
+          <input name="city" class="form-control" placeholder="City">
+          <input name="max_price" type="number" class="form-control" placeholder="Max price">
+          <input name="bedrooms" type="number" class="form-control" placeholder="Beds">
+          <button class="btn btn-dark-soft">Search</button>
+        </form>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-photo">
+          <div class="hero-panel">
+            <div class="kicker">This week</div>
+            <div class="serif fs-3 my-1">{{ new_listings|length }} new homes</div>
+            <a class="link-underline" href="{{ url_for('listings.search', sort='newest') }}">See all</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if stats %}
+<section class="stats-band">
+  <div class="container d-flex flex-wrap justify-content-around text-center gap-4">
+    <div><div class="stat-num">{{ stats.for_sale }}</div><div class="stat-label">Homes for sale</div></div>
+    <div><div class="stat-num">{{ stats.avg_price | money }}</div><div class="stat-label">Average price</div></div>
+    <div><div class="stat-num">{{ stats.sold }}</div><div class="stat-label">Homes sold</div></div>
+    <div><div class="stat-num">{{ stats.agents }}</div><div class="stat-label">Local agents</div></div>
+  </div>
+</section>
+{% endif %}
+
+<main class="container mt-5">
+
+  <h2 class="section-title mt-4">Featured Listings</h2>
+  <p class="section-sub">The newest homes on the market</p>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 mb-4">
+    {% for home in new_listings %}
+      <div class="col">{{ home_card(home) }}</div>
+    {% else %}
+      <p class="text-muted text-center w-100">No listings yet.</p>
+    {% endfor %}
+  </div>
+  <div class="text-center mb-5">
+    <a class="btn btn-outline-soft" href="{{ url_for('listings.search') }}">View all homes</a>
+  </div>
+
+  {% if towns %}
+  <div class="text-center mb-5">
+    <div class="kicker mb-3">Explore by town</div>
+    {% for t in towns %}
+      <a class="town-chip" href="{{ url_for('listings.search', city=t.city) }}">{{ t.city }} <span>{{ t.homes }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2 class="section-title" id="agents">Meet our agents</h2>
+  <p class="section-sub">People who know the neighborhood</p>
+  <div class="row row-cols-2 row-cols-lg-4 g-4 mb-5">
+    {% for a in agents %}
+      <div class="col">
+        <div class="agent-card">
+          <div class="avatar">{{ a.first_name[0] }}{{ a.last_name[0] }}</div>
+          <div class="fw-medium mt-3">{{ a.first_name }} {{ a.last_name }}</div>
+          <div class="facts">{{ a.office_name }}</div>
+          <div class="facts">{{ a.listings }} active listing{{ "s" if a.listings != 1 }}</div>
+          {% if speaks_my_language(a.preferred_language) %}
+            <div class="lang-tag lang-match">✓ Speaks your language · {{ a.preferred_language }}</div>
+          {% elif a.preferred_language and a.preferred_language != 'English' %}
+            <div class="lang-tag">Speaks {{ a.preferred_language }}</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-5 align-items-start">
+    <div class="col-lg-7">
+      <h2 class="fs-1">Recently sold</h2>
+      {% for s in recently_sold %}
+        <div class="row-item">
+          <div>
+            <div class="tag-sold">Sold</div>
+            <div class="fw-medium">{{ s.street }}, {{ s.city }}</div>
+            <div class="facts">Asked {{ s.asking_price | money }}</div>
+          </div>
+          <div class="text-end">
+            <div class="price">{{ s.sale_price | money }}</div>
+            {% if s.sale_price > s.asking_price %}<div class="facts">Above asking</div>{% endif %}
+          </div>
+        </div>
+      {% else %}
+        <p class="text-muted">No sales yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-5" id="offices">
+      <div class="sage-box">
+        <h2 class="fs-2">Our offices</h2>
+        {% for o in offices %}
+          <div class="row-item">
+            <div>
+              <div class="fw-medium">{{ o.office_name }}</div>
+              <div class="facts">{{ o.city }}, CT</div>
+            </div>
+            <span class="pill">{{ o.agent_count }} agent{{ "s" if o.agent_count != 1 }}</span>
+          </div>
+        {% endfor %}
+        <a class="btn btn-taupe mt-4" href="{{ url_for('auth.signup') }}">Get started</a>
+      </div>
+    </div>
+  </div>
+
+</main>
+{% endblock %}

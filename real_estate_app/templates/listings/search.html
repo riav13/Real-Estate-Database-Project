@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import home_card with context %}
+{% block title %}Homes for sale · CT Homes{% endblock %}
+
+{% block content %}
+<main class="container my-5">
+  <div class="row g-5">
+
+    <aside class="col-lg-3">
+      <form method="get" class="filter-box" id="filters">
+        <div class="kicker mb-3">Filters</div>
+
+        <label class="form-label">City</label>
+        <input name="city" class="form-control mb-3" value="{{ f.get('city', '') }}" placeholder="Any">
+
+        <label class="form-label">Price</label>
+        <div class="d-flex gap-2 mb-3">
+          <input name="min_price" type="number" class="form-control" placeholder="Min" value="{{ f.get('min_price', '') }}">
+          <input name="max_price" type="number" class="form-control" placeholder="Max" value="{{ f.get('max_price', '') }}">
+        </div>
+
+        <label class="form-label">Bedrooms</label>
+        <div class="seg mb-3">
+          {% for n in ['', '1', '2', '3', '4'] %}
+            <label><input type="radio" name="bedrooms" value="{{ n }}" {% if f.get('bedrooms', '') == n %}checked{% endif %}>
+              <span>{{ n ~ '+' if n else 'Any' }}</span></label>
+          {% endfor %}
+        </div>
+
+        <label class="form-label">Bathrooms</label>
+        <div class="seg mb-3">
+          {% for n in ['', '1', '2', '3'] %}
+            <label><input type="radio" name="bathrooms" value="{{ n }}" {% if f.get('bathrooms', '') == n %}checked{% endif %}>
+              <span>{{ n ~ '+' if n else 'Any' }}</span></label>
+          {% endfor %}
+        </div>
+
+        <label class="form-label">Home type</label>
+        <select name="type" class="form-select mb-3">
+          <option value="">Any type</option>
+          {% for t in types %}
+            <option value="{{ t }}" {% if f.get('type') == t %}selected{% endif %}>{{ t | nice_type }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label">Must have</label>
+        {% for feat in features %}
+          <label class="check-line">
+            <input type="checkbox" name="feature" value="{{ feat }}" {% if feat in f.getlist('feature') %}checked{% endif %}>
+            {{ feat | nice_type }}
+          </label>
+        {% endfor %}
+
+        <button class="btn btn-dark-soft w-100 mt-3">Show homes</button>
+        <a class="link-underline d-block text-center mt-3" href="{{ url_for('listings.search') }}">Clear all</a>
+      </form>
+    </aside>
+
+    <section class="col-lg-9">
+      <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
+        <div>
+          <h1 class="fs-1 mb-0">{{ f.get('city') or 'Connecticut' }} homes for sale</h1>
+          <div class="facts">{{ results|length }} home{{ "s" if results|length != 1 }} found</div>
+        </div>
+        <select class="form-select sort-select" form="filters" name="sort" onchange="this.form.submit()">
+          {% for value, label in [('newest','Newest'), ('price_low','Price: low to high'),
+                                  ('price_high','Price: high to low'), ('beds','Most bedrooms'),
+                                  ('size','Largest')] %}
+            <option value="{{ value }}" {% if f.get('sort', 'newest') == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+        {% for home in results %}
+          <div class="col">{{ home_card(home) }}</div>
+        {% else %}
+          <div class="empty-state w-100">
+            <div class="serif fs-3">No homes match yet</div>
+            <p class="facts">Try a bigger price range or fewer filters.</p>
+            <a class="btn btn-outline-soft" href="{{ url_for('listings.search') }}">Clear filters</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+  </div>
+</main>
+{% endblock %}

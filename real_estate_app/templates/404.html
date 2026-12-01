@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="container text-center my-5 py-5">
+  <div class="kicker">Error 404</div>
+  <h1 class="display-4 my-3">This door is locked.</h1>
+  <p class="text-muted">We couldn't find that page. It may have moved, or the home was taken off the market.</p>
+  <a class="btn btn-dark-soft mt-3" href="{{ url_for('listings.home') }}">Back to home</a>
+</main>
+{% endblock %}

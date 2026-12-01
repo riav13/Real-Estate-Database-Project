@@ -1,0 +1,11 @@
+# Files that should NOT be uploaded to GitHub
+.env
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+
+# Photos agents upload while testing (each laptop has its own)
+static/images/uploads/*
+!static/images/uploads/.gitkeep

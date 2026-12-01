@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Log in · CT Homes{% endblock %}
+{% block content %}
+<main class="auth-wrap">
+  <div class="auth-photo"></div>
+  <div class="auth-form">
+    <div class="kicker">Welcome back</div>
+    <h1 class="mb-4">Log in</h1>
+
+    <form method="post">
+      <div class="role-switch mb-4">
+        <label><input type="radio" name="role" value="client" checked> I'm buying or selling</label>
+        <label><input type="radio" name="role" value="agent"> I'm an agent</label>
+      </div>
+      <label class="form-label">Email</label>
+      <input name="email" type="email" class="form-control mb-3" required autofocus>
+      <label class="form-label">Password</label>
+      <input name="password" type="password" class="form-control mb-4" required>
+      <button class="btn btn-dark-soft w-100">Log in</button>
+    </form>
+
+    <p class="facts mt-4">New here? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>
+    <div class="demo-box">
+      <b>Demo accounts</b> (password: <code>password123</code>)<br>
+      Buyer: arjun@example.com · Seller: nina@example.com<br>
+      Agent: leo@hearthkey.com · Manager: maya@hearthkey.com
+    </div>
+  </div>
+</main>
+{% endblock %}

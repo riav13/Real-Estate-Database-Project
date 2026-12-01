@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CT Homes{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+  <div class="topbar">Serving homebuyers across Connecticut</div>
+
+  <nav class="site-nav">
+    <div class="container nav-grid py-3">
+      <div class="nav-small">
+        <a href="{{ url_for('listings.search') }}">Buy</a>
+        <a href="{{ url_for('listings.home') }}#agents">Agents</a>
+      </div>
+
+      <a class="brand" href="{{ url_for('listings.home') }}">
+        <svg class="logo-key" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="8" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M12.5 12h9M18 12v3M21 12v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        CT Homes
+      </a>
+
+      <div class="nav-small text-end">
+        {% if not user %}
+          <a href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="nav-btn" href="{{ url_for('auth.signup') }}">Sign up</a>
+        {% elif user.role == 'client' %}
+          <a href="{{ url_for('account.my_homes') }}">My Homes{% if favorites %} <span class="count">{{ favorites|length }}</span>{% endif %}</a>
+          <a href="{{ url_for('account.settings') }}">Account</a>
+          <a href="{{ url_for('auth.logout') }}">Log out</a>
+        {% else %}
+          <a href="{{ url_for('agent.dashboard') }}">Dashboard</a>
+          {% if user.is_manager %}<a href="{{ url_for('agent.manager') }}">Office</a>{% endif %}
+          <a href="{{ url_for('auth.logout') }}">Log out</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <div class="toast-area">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="toast-msg toast-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <footer class="footer">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span class="serif fs-5 text-dark">CT Homes</span>
+      <span>CSE 4701 · Real Estate Database Project</span>
+    </div>
+  </footer>
+
+  <script>
+    setTimeout(() => document.querySelectorAll('.toast-msg').forEach(t => t.classList.add('hide')), 4000);
+  
+  let viewer = { list: [], at: 0 };
+  function showPhoto() {
+    const box = document.getElementById('lightbox');
+    box.querySelector('img').src = viewer.list[viewer.at];
+    const many = viewer.list.length > 1;
+    box.querySelectorAll('.lightbox-arrow').forEach(b => b.hidden = !many);
+    box.querySelector('.lightbox-count').textContent = many ? (viewer.at + 1) + ' / ' + viewer.list.length : '';
+  }
+  function openPhoto(list, at) {
+    let box = document.getElementById('lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'lightbox';
+      box.className = 'lightbox';
+      box.innerHTML = '<button class="lightbox-close" aria-label="Close">×</button>' +
+        '<button class="lightbox-arrow prev" aria-label="Previous photo">‹</button><img alt="Full photo">' +
+        '<button class="lightbox-arrow next" aria-label="Next photo">›</button><div class="lightbox-count"></div>';
+      box.addEventListener('click', e => {
+        if (e.target.classList.contains('prev')) movePhoto(-1);
+        else if (e.target.classList.contains('next')) movePhoto(1);
+        else if (e.target.tagName !== 'IMG') closePhoto();
+      });
+      document.body.appendChild(box);
+    }
+    viewer = { list: list, at: at };
+    showPhoto();
+    box.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function movePhoto(step) {
+    viewer.at = (viewer.at + step + viewer.list.length) % viewer.list.length;
+    showPhoto();
+  }
+  function closePhoto() {
+    const box = document.getElementById('lightbox');
+    if (box) { box.classList.remove('open'); document.body.style.overflow = ''; }
+  }
+  document.addEventListener('click', e => {
+    const photo = e.target.closest('[data-full]');
+    if (!photo) return;
+    const list = photo.dataset.photos ? JSON.parse(photo.dataset.photos) : [photo.dataset.full];
+    openPhoto(list, Math.max(0, list.indexOf(photo.dataset.full)));
+  });
+  document.addEventListener('keydown', e => {
+    const box = document.getElementById('lightbox');
+    if (!box || !box.classList.contains('open')) return;
+    if (e.key === 'Escape') closePhoto();
+    if (e.key === 'ArrowLeft') movePhoto(-1);
+    if (e.key === 'ArrowRight') movePhoto(1);
+  });
+</script>
+</body>
+</html>

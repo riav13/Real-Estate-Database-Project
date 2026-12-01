@@ -1,0 +1,40 @@
+
+{% macro home_card(home) %}
+{% set qs = request.args.to_dict(flat=False) if request.endpoint in ('listings.search', 'listings.listing_page') else {} %}
+<div class="home-card">
+  <a class="home-photo" href="{{ url_for('listings.listing_page', listing_id=home.listing_id, **qs) }}"
+     {% if home.photo_url %}style="background-image: url('{{ home.photo_url }}')"{% endif %}>
+    {% if home.status == 'pending' %}
+      <span class="badge-corner badge-pending">Pending</span>
+    {% elif home.price_cut %}
+      <span class="badge-corner badge-cut">Price cut</span>
+    {% elif home.is_new %}
+      <span class="badge-corner">New</span>
+    {% endif %}
+    <span class="photo-label">{{ home.street }}</span>
+  </a>
+
+  {% if home.photo_url %}
+    <button type="button" class="photo-zoom" data-full="{{ home.photo_url }}" title="View full photo" aria-label="View full photo">⤢</button>
+  {% endif %}
+
+  <form class="heart-form" method="post" action="{{ url_for('listings.toggle_favorite', listing_id=home.listing_id) }}">
+    <button class="heart {% if home.listing_id in favorites %}on{% endif %}" title="Save this home">
+      {% if home.listing_id in favorites %}♥{% else %}♡{% endif %}
+    </button>
+  </form>
+
+  <a class="home-info" href="{{ url_for('listings.listing_page', listing_id=home.listing_id, **qs) }}">
+    <div class="price">{{ home.asking_price | money }}</div>
+    <div class="facts">
+      {{ home.bedrooms }} bd · {{ "%g"|format(home.bathrooms) }} ba
+      {% if home.square_feet %} · {{ "{:,}".format(home.square_feet) }} sqft{% endif %}
+    </div>
+    <div class="facts">{{ home.city }}, CT</div>
+  </a>
+</div>
+{% endmacro %}
+
+{% macro status_pill(status) %}
+  <span class="status status-{{ status }}">{{ status }}</span>
+{% endmacro %}
