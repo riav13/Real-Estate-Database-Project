@@ -1,1 +1,8 @@
+# macOS folder file
 .DS_Store
+
+.vscode/
+__pycache__/
+*.pyc
+.env
+venv/
