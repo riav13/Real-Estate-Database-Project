@@ -1,6 +1,12 @@
 # CT Homes: Real Estate Database Project [CSE 4701]
 
-A real estate web app built with **Python Flask** and **PostgreSQL**.
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![psycopg](https://img.shields.io/badge/psycopg-3-blue)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
+
+CT Homes is a full-stack real estate web app for Connecticut, built for our CSE 4701: Principles of Databases course. It works like a mini Zillow, where buyers search and make offers, agents manage listings and sales, and managers track monthly reports.
 
 ## Features
 - **Home page:** hero with search, stats from the database, featured listings with photos, towns, agents, recent sales, offices
@@ -15,12 +21,19 @@ A real estate web app built with **Python Flask** and **PostgreSQL**.
 - **Managers:** monthly sales chart, top agents, homes with no offers after 90 days
 - **Rule checks** with friendly messages: no double-booked tours, no offers on sold homes, one accepted offer per home, commission shares must add up to 100%, and more
 
+## Screenshots
+| Home | Listing |
+| --- | --- |
+| ![Home page](docs/screenshots/home.png) | ![Listing page](docs/screenshots/listing.png) |
+| **Agent dashboard** | **Manager reports** |
+| ![Agent dashboard](docs/screenshots/agent.png) | ![Manager page](docs/screenshots/manager.png) |
+
 ## How to run it (Mac)
 You need a PostgreSQL database. Pick one:
-- **Online (Neon, free, no install):** on neon.tech make a project, open **SQL Editor**, paste all of `sql/practice_schema.sql`, click **Run**. Then click **Connect** to see your host, database, user and password.
-- **On your laptop:** in pgAdmin, right-click the `real_estate` database → Query Tool → open `sql/practice_schema.sql` → ▶ Execute.
+- **Online (Neon, free, no install):** on neon.tech make a project, open **SQL Editor**, paste all of `real_estate_app/sql/practice_schema.sql`, click **Run**. Then click **Connect** to see your host, database, user and password.
+- **On your laptop:** in pgAdmin, right-click the `real_estate` database → Query Tool → open `real_estate_app/sql/practice_schema.sql` → ▶ Execute.
 
-Then, in the project folder:
+Then, from the real_estate_app folder (`cd real_estate_app`):
 1. Make a virtual environment:
    ```
    python3 -m venv venv
@@ -31,7 +44,7 @@ Then, in the project folder:
    For Neon, also set `DB_SSLMODE=require`.
 4. Start the app: `python3 app.py`, then open **http://127.0.0.1:5000**
 
-**Demo accounts** (password `password123`):
+**Demo accounts** (password `password123`; select "I'm an agent" for agents):
 buyer `arjun@example.com` · seller `nina@example.com` · agent `leo@hearthkey.com` · manager `maya@hearthkey.com`
 
 ## Project structure
@@ -55,8 +68,8 @@ Real-Estate-Database-Project/
     │   └── practice_schema.sql # Tables + sample data used in the app
     ├── templates/              # The HTML pages. `base.html` is the shared menu; `_macros.html` has the home card
     └── static/                 # CSS and home photos
-        ├── static/style.css`   # All colors and styles (colors are at the top)
-        ├── static/images/      # Photos (free from unsplash.com)
+        ├── style.css           # All colors and styles (colors are at the top)
+        └── images/             # Photos (free from unsplash.com)
 ```
 
 ## The SQL scripts
@@ -67,7 +80,7 @@ There are two SQL files with the same tables, keys and relationships:
 | `real_estate_app/sql/practice_schema.sql` | **Running the app.** Builds the tables and loads sample data. Run it again any time to reset. |
 | `deliverables/schema.sql` | **Deliverable 2.** Our ER diagram translated into a relational schema, with constraints, views and indexes. |
 
-The only differences are minor column sizes (e.g. `NUMERIC(15,2)` vs `NUMERIC(12,2)`) and the extra views and indexes in `schema.sql`.
+The only differences are minor column sizes (e.g. NUMERIC(15,2) vs NUMERIC(12,2)) and extra views/indexes in `schema.sql`.
 
 What the app expects:
 - The table and column names from our Tables doc
@@ -76,8 +89,13 @@ What the app expects:
 - Sample rows in **price_estimate**, so listing pages show an estimate (see the end of `practice_schema.sql`)
 
 What `schema.sql` adds for Deliverable 2:
-- Constraints: `NOT NULL`, `UNIQUE`, `CHECK` (positive prices, allowed statuses, budget and date rules) and defaults
 - Views: `office_monthly_sales`, `active_listings`, `agent_earnings`
 - Indexes on frequently searched columns: `offer(listing_id)`, `listing(listing_agent_id)`, `listing(status)`, `property(city)`
 
-Photos agents upload are saved in `static/images/uploads/` (kept off GitHub, so each laptop has its own).
+Photos agents upload are saved in `real_estate_app/static/images/uploads/` (kept off GitHub, so each laptop has its own).
+
+## Contributors
+[![Ria V.](https://img.shields.io/badge/Ria-181717?logo=github&logoColor=white)](https://github.com/riav13)
+[![Riddhi S.](https://img.shields.io/badge/Riddhi-181717?logo=github&logoColor=white)](https://github.com/r-sharma2)
+[![Rahee P.](https://img.shields.io/badge/Rahee-181717?logo=github&logoColor=white)](https://github.com/Rahee1106)
+[![Ananya S.](https://img.shields.io/badge/Ananya-181717?logo=github&logoColor=white)](https://github.com/ananyasol)
