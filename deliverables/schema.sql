@@ -3,8 +3,8 @@
 --19 tables with PKs, FKs, constraints, views, indexes.
 
 DROP TABLE IF EXISTS price_estimate, sale_commission, sale, offer_contingency, offer,
-  open_house, showing, listing_price_history, listing, property_owner, property_photo,
-  property_feature, property, buyer_area, buyer, client_phone, client, agent, office CASCADE;
+open_house, showing, listing_price_history, listing, property_owner, property_photo,
+property_feature, property, buyer_area, buyer, client_phone, client, agent, office CASCADE;
 
 --OFFICES AND AGENTS
 CREATE TABLE office (
